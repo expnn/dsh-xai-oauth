@@ -1,6 +1,6 @@
 {
   "name": "dsh-xai-oauth",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "xAI (Grok/X subscription) OAuth login plugin for DeepSeek Harness",
   "license": "MIT",
   "repository": {
@@ -31,7 +31,8 @@
   },
   "files": [
     "lib/index.js",
-    "lib/origin.js",
+    "lib/transport.js",
+    "lib/models.js",
     "client.js",
     "cordis.patch.yml",
     "README.md",
@@ -49,9 +50,11 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
   },
   "peerDependencies": {
+    "@deepseek-ai/dsh-llm-pi-ai": "^0.2.2-rc.5",
+    "@earendil-works/pi-ai": "^1.3.0",
     "@deepseek-ai/cordis": "^4.0.1",
     "@deepseek-ai/dsh-atomic-write": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1",
     "@deepseek-ai/dsh-credentials": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1",

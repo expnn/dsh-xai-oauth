@@ -9,7 +9,7 @@ Native xAI（Grok / X 订阅）OAuth 登录插件 for DeepSeek Harness。
 
 ## 安装
 
-从 npm 安装（推荐）：
+远程访问支持来自本仓库当前源码；已发布的旧版 npm 包不一定包含此改动。发布新版后可从 npm 安装：
 
 ```sh
 dsh plugin --profile web add dsh-xai-oauth
@@ -24,7 +24,7 @@ dsh plugin --profile web add github:tonylee2022/dsh-xai-oauth
 本地源码安装（开发调试用）：
 
 ```sh
-dsh plugin --profile web add ./dsh-xai-oauth
+dsh plugin --profile web add file:/absolute/path/to/dsh-xai-oauth
 ```
 
 然后重启 web profile（`dsh --profile web`）。重启后在 **设置 → 模型提供方**
@@ -33,12 +33,9 @@ dsh plugin --profile web add ./dsh-xai-oauth
 
 ## 兼容性
 
-- DSH 0.2.x 与 0.3.x：清单声明 `engines.dsh: ">=0.2.0-rc.1 <0.4.0-0"`，
-  0.3.0-rc.1 及后续 0.3.x 不会被插件兼容性门禁拒绝。
-- `dsh web` / 普通浏览器：页面 origin 是 `http://127.0.0.1:<port>`。
-- DSH Desktop 0.2.1 起：Web UI 从特权 scheme `dsh-app://app` 加载，页面
-  fetch 本机控制服务时带的是这个 origin。**0.1.5 起接受该 origin**；
-  更早的版本会因 CORS 预检被拒而在登录时显示 “Failed to fetch”。
+- 需要 DSH **0.2.2-rc.5 至 0.3.x**（`engines.dsh: ">=0.2.2-rc.5 <0.4.0-0"`），以及提供 Connection `/api` 通道的 Web 或 Desktop profile。
+- 设置页通过 DSH 通道与 Host 通信，支持本地和经过正确配置的远程 Web 入口；不再要求浏览器连接 Host 的回环端口。
+- 旧版 `controlPort` 配置不再使用，升级后可从 profile 配置中删除。
 
 ## 原理
 
@@ -58,15 +55,13 @@ dsh plugin --profile web add ./dsh-xai-oauth
 - id: xai-oauth
   config:
     path: /secure/path/xai-oauth.json   # 默认 $DSH_HOME/xai-oauth.json
-    controlPort: 1457                    # 本机状态服务端口
 ```
 
 ## 安全边界
 
 - 令牌只保存在 Host 侧文件（owner-only 权限）；Web 页面不接触令牌。
-- 本机控制服务只监听 `127.0.0.1:1457`，仅接受本地 DSH Web origin
-  （`http://127.0.0.1:*`、`http://localhost:*`、`http://[::1]:*`，以及
-  DSH Desktop 的 `dsh-app://app`）；登出请求带 CSRF token。
+- 登录、状态和登出操作经过 DSH Connection 的 `/api` 通道；不再开放独立的本机 HTTP 控制服务。DSH 负责连接认证与来源检查，插件还会校验请求内容。
+- 远程使用依赖 DSH 入口及反向代理的正确认证、可信 Host 和 HTTPS 配置；不要向不可信用户开放 DSH。
 - access token 等效于该订阅的 API 凭据，请勿外泄。
 
 ## License

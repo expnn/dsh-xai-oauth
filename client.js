@@ -6,9 +6,31 @@ window.__ModuleLoader__.load({
     Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
 
     const React = require('react')
-    const { createElement: h, useCallback, useEffect, useState } = React
-    const BASE = 'http://127.0.0.1:1457'
+    const { createElement: h, useCallback, useEffect, useRef, useState } = React
     const PLUGIN_ID = 'dsh-xai-oauth'
+
+    async function post(action, body) {
+      // Like the DSH Connection HTTP carrier, resolve under the document mount.
+      // A shell may supply its own fetch carrier instead of browser networking.
+      const transport = globalThis.__DSH_TRANSPORT__
+      const send = transport && transport.fetch ? transport.fetch : globalThis.fetch.bind(globalThis)
+      const url = new URL('api/xai-oauth/' + action, document.baseURI)
+      const response = await send(url.href, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+      })
+      let value
+      try {
+        value = await response.json()
+      } catch (error) {
+        if (!response.ok) throw new Error('HTTP ' + response.status)
+        throw error
+      }
+      if (!response.ok) throw new Error(value && typeof value.error === 'string' ? value.error : 'HTTP ' + response.status)
+      return value
+    }
 
     const css = `
       .xaiSection{max-width:760px;padding:24px 28px 40px;color:var(--text-primary,#202124)}
@@ -126,32 +148,33 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('')
       const [busy, setBusy] = useState(false)
       const [pending, setPending] = useState(false)
+      const loadGeneration = useRef(0)
 
       const load = useCallback(async (refresh) => {
+        const generation = ++loadGeneration.current
         try {
-          const response = await fetch(BASE + '/status' + (refresh ? '?refresh=1' : ''), { cache: 'no-store' })
-          const value = await response.json()
-          if (!response.ok) throw new Error(value.error || 'HTTP ' + response.status)
+          const value = await post('status', { refresh: Boolean(refresh) })
+          if (generation !== loadGeneration.current) return
           setStatus(value)
           setError('')
           setPending(Boolean(value.loginPending))
         } catch (loadError) {
-          setError('无法连接本机 xAI 插件服务。请重启 DSH Web profile 后再试。' + (messageOf(loadError) ? ' (' + messageOf(loadError) + ')' : ''))
+          if (generation !== loadGeneration.current) return
+          setError('无法连接 xAI 插件服务。请检查 DSH 连接后再试。' + (messageOf(loadError) ? ' (' + messageOf(loadError) + ')' : ''))
         }
       }, [])
 
       useEffect(() => {
         void load(false)
         const timer = window.setInterval(() => { void load(false) }, pending ? 2000 : 30000)
-        return () => { window.clearInterval(timer) }
+        return () => { window.clearInterval(timer); ++loadGeneration.current }
       }, [load, pending])
 
       const login = async () => {
+        ++loadGeneration.current
         setBusy(true)
         try {
-          const response = await fetch(BASE + '/start', { cache: 'no-store' })
-          const value = await response.json()
-          if (!response.ok) throw new Error(value.error || 'HTTP ' + response.status)
+          await post('start', {})
           setPending(true)
           setError('')
           void load(false)
@@ -167,12 +190,10 @@ window.__ModuleLoader__.load({
       }
 
       const logout = async () => {
-        if (!status || !status.csrf) return
+        ++loadGeneration.current
         setBusy(true)
         try {
-          const response = await fetch(BASE + '/logout', { method: 'POST', headers: { 'x-dsh-csrf': status.csrf } })
-          const value = await response.json()
-          if (!response.ok) throw new Error(value.error || 'HTTP ' + response.status)
+          await post('logout', {})
           await load(false)
         } catch (logoutError) {
           setError(messageOf(logoutError))
@@ -296,7 +317,7 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
-        h('p', { className: 'xaiNotice' }, '此页面通过 127.0.0.1 本机桥接服务工作；远程打开 DSH Web 时不会暴露认证接口。'),
+        h('p', { className: 'xaiNotice' }, '此页面通过 DSH 连接管理登录；请确保仅可信用户能够访问 DSH。'),
       )
     }
 
