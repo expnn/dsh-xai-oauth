@@ -33,6 +33,8 @@ dsh plugin --profile web add ./dsh-xai-oauth
 
 ## 兼容性
 
+- DSH 0.2.x 与 0.3.x：清单声明 `engines.dsh: ">=0.2.0-rc.1 <0.4.0-0"`，
+  0.3.0-rc.1 及后续 0.3.x 不会被插件兼容性门禁拒绝。
 - `dsh web` / 普通浏览器：页面 origin 是 `http://127.0.0.1:<port>`。
 - DSH Desktop 0.2.1 起：Web UI 从特权 scheme `dsh-app://app` 加载，页面
   fetch 本机控制服务时带的是这个 origin。**0.1.5 起接受该 origin**；
@@ -70,3 +72,15 @@ dsh plugin --profile web add ./dsh-xai-oauth
 ## License
 
 MIT
+
+## 变更记录
+
+### 0.1.6
+
+- 适配 DSH 0.3：新增 `engines.dsh`，并把三个 `@deepseek-ai/dsh-*` peer
+  范围扩到 `^0.3.0-rc.1`，不再被 0.3.0-rc.1 的兼容性门禁拒绝。
+- 移除 `system-prompt/assemble` 里针对 `grok-4.20-multi-agent` 的工具剥离。
+  自 DSH 0.2.1-rc.2 起该瀑布不再携带工具声明（工具由步骤准入决定），返回的
+  `tools` 会被忽略；而 0.3 随附的 pi-ai 模型目录里已没有该模型，留着的过滤
+  只会悄悄删掉工具指引文本。需要“无工具请求”的模型请改用模型目录或
+  Agent 预设侧的准入配置。
